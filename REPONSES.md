@@ -28,3 +28,30 @@
 - **Ce que devient l'historique après fermeture complète de l'application** : lorsque l'application est fermée complètement (processus arrêté) puis rouverte, l'historique est **entièrement effacé** (l'écran affiche « Aucune analyse »).
 - **Pourquoi** : dans `AnalyseRepository`, l'historique est stocké uniquement en **mémoire vive (RAM)** dans un `MutableLiveData<List<Analyse>>` initialisé avec `new ArrayList<>()`. Dès que le processus Android est détruit, le singleton `AnalyseRepository` et sa liste en mémoire disparaissent.
 - **Comment le conserver** : il faut utiliser une **persistance locale** sur le stockage du téléphone, par exemple une base de données locale **SQLite avec Room** (comme dans le TP « Carnet de Personnes », avec une `@Entity` `AnalyseEntity`, un `@Dao` et une `RoomDatabase`) ou un stockage local sérialisé (ex. fichier JSON / `SharedPreferences` / DataStore), afin de recharger les analyses au démarrage de l'application.
+
+---
+
+## Partie Finale — Partie A : Explorer l'API hébergée (`https://spamguard.sikapal.org`)
+
+| Méthode | URL | Corps envoyé (JSON) | Code HTTP reçu | Réponse (JSON) |
+|---|---|---|---|---|
+| `GET` | `/api/sante` | *(aucun)* | `200` | `{"statut":"ok"}` |
+| `GET` | `/api/modele` | *(aucun)* | `200` | `{"algorithme":"Naive Bayes","exactitude":0.9874,"precision_spam":0.9927,"rappel_spam":0.9128,"f1_spam":0.951,"nb_entrainement":4459,"nb_test":1115,"date_entrainement":"2026-11-11 19:17"}` |
+| `POST` | `/api/analyser` | `{"texte":"WINNER!! As a valued network customer you have been selected to receive a 900 prize reward! To claim call 09061701461. Claim code KL341."}` | `200` | `{"spam":true,"label":"spam","probabilite_spam":1.0}` |
+| `POST` | `/api/analyser` *(texte vide)* | `{"texte":" "}` | `422` | `{"status":422,"message":"Le texte doit contenir entre 1 et 1000 caractères."}` |
+
+- **Interface Java qui décrit les appels Retrofit** : `ApiService` (`network/ApiService.java`)
+- **Classe Java qui correspond à la réponse de `/api/analyser`** : `ReponseAnalyse` (`model/ReponseAnalyse.java`)
+- **Indice Partie B (oubli du `/` à la fin de `BASE_URL`)** : Retrofit lève une `IllegalArgumentException: baseUrl must end in /: https://spamguard.sikapal.org` dès la construction du client.
+
+---
+
+## Partie Finale — Partie D : Comprendre les erreurs réseau
+
+| # | Situation provoquée | Méthode appelée (`onResponse` ou `onFailure`) | Message ou exception obtenue | Explication en une phrase |
+|---|---|---|---|---|
+| 1 | Téléphone en mode avion | `onFailure` | `UnknownHostException : Unable to resolve host "spamguard.sikapal.org": No address associated with hostname` | Sans réseau actif, le téléphone ne peut pas résoudre le nom de domaine ni joindre le serveur. |
+| 2 | Faute de frappe dans le nom de domaine | `onFailure` | `UnknownHostException : Unable to resolve host "...": No address associated with hostname` | Le nom de domaine erroné n'existe pas dans le DNS et aucune adresse IP ne peut être trouvée. |
+| 3 | URL en `http://` au lieu de `https://` | `onFailure` | `UnknownServiceException : CLEARTEXT communication to spamguard.sikapal.org not permitted by network security policy` | Android bloque le trafic HTTP non chiffré depuis Android 9 (API 28) dès lors que `network_security_config.xml` est supprimé. |
+| 4 | Chemin erroné dans `ApiService` (`api/sant`) | `onResponse` | `Erreur 404` *(HTTP `404 Not Found`)* | Le serveur est bien joignable et répond en HTTP, mais la route `/api/sant` n'existe pas dans FastAPI. |
+| 5 | Analyse d'un texte composé uniquement d'espaces sans vérification côté app | `onResponse` | `Le texte doit contenir entre 1 et 1000 caractères.` *(HTTP `422`)* | La requête atteint bien le serveur, qui applique la contrainte `StringConstraints(strip_whitespace=True, min_length=1)` et rejette le texte vide. |

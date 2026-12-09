@@ -1,5 +1,6 @@
 package com.supptic.spamguard.network;
 
+import com.supptic.spamguard.model.EtatServeur;
 import com.supptic.spamguard.model.InfosModele;
 import com.supptic.spamguard.model.ReponseAnalyse;
 import com.supptic.spamguard.model.RequeteAnalyse;
@@ -10,6 +11,9 @@ import retrofit2.http.GET;
 import retrofit2.http.POST;
 
 public interface ApiService {
+
+    @GET("api/sante")
+    Call<EtatServeur> sante();
 
     @POST("api/analyser")
     Call<ReponseAnalyse> analyser(@Body RequeteAnalyse requete);

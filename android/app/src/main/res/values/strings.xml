@@ -25,6 +25,16 @@
     <!-- Menu -->
     <string name="menu_historique">Historique</string>
     <string name="menu_modele">À propos du modèle</string>
+    <string name="menu_serveur">Choisir le serveur API</string>
+
+    <!-- État serveur & bonus -->
+    <string name="serveur_verification">Vérification…</string>
+    <string name="serveur_en_ligne">Serveur en ligne</string>
+    <string name="serveur_hors_ligne">Serveur hors ligne</string>
+    <string name="temps_reponse_format">Réponse en %d ms</string>
+    <string name="titre_choix_serveur">Source de l’API</string>
+    <string name="serveur_heberge">Serveur hébergé (HTTPS)</string>
+    <string name="serveur_local">PC local / émulateur (10.0.2.2)</string>
 
     <!-- Historique -->
     <string name="titre_historique">Historique</string>

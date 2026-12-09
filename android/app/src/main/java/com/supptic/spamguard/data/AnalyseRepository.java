@@ -1,15 +1,17 @@
 package com.supptic.spamguard.data;
 
+import android.util.Log;
+
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.google.gson.JsonParser;
 import com.supptic.spamguard.model.Analyse;
+import com.supptic.spamguard.model.EtatServeur;
 import com.supptic.spamguard.model.InfosModele;
 import com.supptic.spamguard.model.ReponseAnalyse;
 import com.supptic.spamguard.model.RequeteAnalyse;
-import com.supptic.spamguard.network.ApiService;
 import com.supptic.spamguard.network.RetrofitClient;
 
 import java.util.ArrayList;
@@ -21,9 +23,9 @@ import retrofit2.Response;
 
 public class AnalyseRepository {
 
+    private static final String TAG = "SpamGuard";
     private static AnalyseRepository instance;
 
-    private final ApiService api = RetrofitClient.getApi();
     private final MutableLiveData<List<Analyse>> historique =
             new MutableLiveData<>(new ArrayList<>());
 
@@ -34,8 +36,12 @@ public class AnalyseRepository {
 
     public LiveData<List<Analyse>> getHistorique() { return historique; }
 
+    public void verifierServeur(Rappel<EtatServeur> rappel) {
+        executer(RetrofitClient.getApi().sante(), rappel);
+    }
+
     public void analyser(String texte, Rappel<ReponseAnalyse> rappel) {
-        executer(api.analyser(new RequeteAnalyse(texte)), resultat -> {
+        executer(RetrofitClient.getApi().analyser(new RequeteAnalyse(texte)), resultat -> {
             if (resultat.etat == Resultat.Etat.SUCCES) {
                 // Nouvelle liste (la plus récente en premier) pour que DiffUtil voie le changement
                 List<Analyse> liste = new ArrayList<>(historique.getValue());
@@ -47,7 +53,7 @@ public class AnalyseRepository {
     }
 
     public void infosModele(Rappel<InfosModele> rappel) {
-        executer(api.infosModele(), rappel);
+        executer(RetrofitClient.getApi().infosModele(), rappel);
     }
 
     public void viderHistorique() {
@@ -67,8 +73,10 @@ public class AnalyseRepository {
 
             @Override
             public void onFailure(@NonNull Call<T> call, @NonNull Throwable t) {
-                rappel.surResultat(Resultat.erreur(
-                        "Serveur injoignable. Vérifiez que l'API (uvicorn) est démarrée."));
+                String details = t.getClass().getSimpleName()
+                        + (t.getMessage() != null ? " : " + t.getMessage() : "");
+                Log.e(TAG, "Erreur réseau : " + details, t);
+                rappel.surResultat(Resultat.erreur(details));
             }
         });
     }

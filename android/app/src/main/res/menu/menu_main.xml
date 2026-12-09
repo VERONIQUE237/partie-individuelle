@@ -14,4 +14,9 @@
         android:title="@string/menu_modele"
         app:iconTint="@color/on_primary"
         app:showAsAction="always" />
+
+    <item
+        android:id="@+id/action_serveur"
+        android:title="@string/menu_serveur"
+        app:showAsAction="never" />
 </menu>

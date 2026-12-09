@@ -43,4 +43,18 @@ https://doi.org/10.24432/C5CC84 — licence CC BY 4.0.
 ## Auteurs
 
 - Nguegni (Étudiant A)
-- Tangatai (Étudiant B)
+- Tangatai Veronique (Étudiant B)
+
+## Partie Finale — Questions de compréhension (Tangatai Veronique)
+
+1. **Pour passer de l'API locale à l'API hébergée, une seule ligne Java a changé. Pourquoi le reste du code (modèles, ViewModel, écrans) n'a-t-il pas eu besoin d'être modifié ?**  
+   Grâce à la séparation des couches (**MVVM** + **Repository** + **Retrofit**) : l'URL du serveur est centralisée dans `RetrofitClient`, tandis que les routes (`/api/analyser`, `/api/modele`, `/api/sante`) et les contrats JSON restent identiques. Les modèles Gson, le Repository, le ViewModel et les Activity n'ont donc aucune dépendance directe à l'adresse du serveur.
+
+2. **Pourquoi l'adresse `10.0.2.2` fonctionnait-elle dans l'émulateur, mais pas sur un vrai téléphone ?**  
+   `10.0.2.2` est un alias réseau propre à l'émulateur Android qui redirige vers le `localhost` (`127.0.0.1`) de la machine hôte. Un vrai téléphone en Wi-Fi ou en 4G ne possède pas cette passerelle virtuelle et ne peut donc pas atteindre le PC via cette adresse.
+
+3. **Quelle est la différence entre un appel qui arrive dans `onFailure` et une réponse 404 ou 422 qui arrive dans `onResponse` ?**  
+   `onFailure` est appelé quand la communication échoue avant d'obtenir une réponse HTTP (pas d'Internet, erreur DNS, timeout, HTTP en clair bloqué). `onResponse` est appelé dès que le serveur répond en HTTP, y compris pour un code d'erreur client `404` ou `422` (`response.isSuccessful()` vaut alors `false`).
+
+4. **Pourquoi n'avez-vous plus besoin du fichier `network_security_config.xml` ?**  
+   Le serveur hébergé utilise **HTTPS** (`https://spamguard.sikapal.org/`), qui est chiffré et autorisé par défaut sur Android. Le fichier `network_security_config.xml` ne servait qu'à autoriser exceptionnellement le **HTTP en clair** (`cleartextTrafficPermitted="true"`) vers `10.0.2.2` en local.
